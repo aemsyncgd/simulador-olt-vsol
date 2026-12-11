@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simulador OLT VSOL V1600G1</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #0b1220;
+      --border: #243244;
+      --text: #e5eefb;
+      --muted: #9fb0c7;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --bad-bg: #3a1216;
+      --ok-bg: #122a1a;
+      --warn-bg: #2f2410;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Segoe UI, Tahoma, Arial, sans-serif;
+      background: linear-gradient(180deg, #0b1220 0%, #0f172a 100%);
+      color: var(--text);
+    }
+    header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(17, 24, 39, 0.9);
+      position: sticky;
+      top: 0;
+      backdrop-filter: blur(6px);
+    }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .wrap { padding: 18px 24px 28px; max-width: 1600px; margin: 0 auto; }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(340px, 520px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      color: #f3f7ff;
+    }
+    .sub {
+      margin: -4px 0 14px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .section {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      margin-top: 14px;
+    }
+    .section:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid #33465f;
+      border-radius: 8px;
+      padding: 10px 10px;
+      font-size: 14px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(56, 189, 248, 0.25);
+      border-color: var(--accent);
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { margin-bottom: 10px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button {
+      border: 1px solid #3a5675;
+      background: #18324a;
+      color: #eaf4ff;
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button:hover { filter: brightness(1.08); }
+    button.primary { background: #0b5f8a; border-color: #2a8ac0; }
+    button.danger { background: #5a1a1f; border-color: #a33a43; }
+    button.ok { background: #164126; border-color: #2f8a4e; }
+    button.warn { background: #4a3512; border-color: #b07a1a; }
+    .statusbar {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+      margin-top: 10px; font-size: 12px; color: var(--muted);
+    }
+    .pill {
+      display: inline-block; padding: 4px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; border: 1px solid transparent;
+      text-transform: uppercase; letter-spacing: .3px;
+    }
+    .sev-critical { color: #fecaca; background: #4a1518; border-color: #7f1d1d; }
+    .sev-major { color: #fed7aa; background: #3f2310; border-color: #9a3412; }
+    .sev-warning, .sev-minor { color: #fde68a; background: #3a2f0f; border-color: #a16207; }
+    .sev-clear, .sev-info { color: #bbf7d0; background: #122d1d; border-color: #166534; }
+    .result-box {
+      background: #0a101a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 120px;
+      max-height: 280px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .meta { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td {
+      text-align: left;
+      padding: 9px 8px;
+      border-bottom: 1px solid #1f2b3a;
+      vertical-align: top;
+    }
+    th { color: #c8d7ea; font-weight: 600; position: sticky; top: 0; background: #111827; }
+    .events-wrap {
+      max-height: 560px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #0a101a;
+    }
+    .muted { color: var(--muted); }
+    .onu-status { font-weight: 700; }
+    .st-online { color: #86efac; }
+    .st-offline, .st-los, .st-dying_gasp, .st-power_off { color: #fca5a5; }
+    .small { font-size: 11px; color: var(--muted); }
+    .split { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .toprow { display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:10px; }
+    .link { color: var(--accent); text-decoration: none; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Simulador OLT VSOL V1600G1</h1>
+    <p>Panel para simular condiciones de ONUs/ONTs y capturar alertas (traps/syslog) en el monitor.</p>
+  </header>
+
+  <div class="wrap">
+    <div class="grid">
+      <!-- LEFT: controls -->
+      <div class="card">
+        <h2>Parámetros de simulación</h2>
+        <p class="sub">Configura una condición y presiona la acción. La respuesta y el evento quedan registrados a la derecha.</p>
+
+        <div class="section">
+          <div class="field">
+            <label for="onuSelect">ONU / ONT (puerto PON)</label>
+            <select id="onuSelect"></select>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="statusSelect">Estado</label>
+              <select id="statusSelect">
+                <option value="online">online (en línea)</option>
+                <option value="los">los (pérdida de señal)</option>
+                <option value="dying_gasp">dying_gasp (pérdida de energía)</option>
+                <option value="power_off">power_off (apagada)</option>
+                <option value="offline">offline (fuera de línea)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rxPower">Potencia RX (dBm) (opcional)</label>
+              <input id="rxPower" type="number" step="0.1" placeholder="ej: -28.5" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="reason">Motivo / reason (opcional)</label>
+            <input id="reason" type="text" placeholder="ej: fiber_cut, power_loss, maintenance" />
+          </div>
+          <div class="actions">
+            <button class="primary" id="btnApply">Aplicar estado a la ONU</button>
+            <button class="warn" id="btnSignal">Actualizar solo señal RX</button>
+          </div>
+          <div class="actions">
+            <button class="danger" id="btnLosOne">Simular LOS (ONU seleccionada)</button>
+            <button class="ok" id="btnRestoreOne">Restaurar ONU seleccionada</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Enlace troncal (UPLINK)</h2>
+          <p class="sub">Simula caída/restauración del uplink. Al caer, las ONUs pasan a offline y se generan alarmas.</p>
+          <div class="actions">
+            <button class="danger" id="btnTrunkDown">Bajar troncal</button>
+            <button class="ok" id="btnTrunkUp">Subir troncal</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Acciones masivas / laboratorio</h2>
+          <div class="field">
+            <label for="massReason">Motivo para acción masiva (opcional)</label>
+            <input id="massReason" type="text" placeholder="ej: pon_splitter_failure" />
+          </div>
+          <div class="actions">
+            <button class="danger" id="btnLosAll">LOS masivo (todas)</button>
+            <button class="ok" id="btnRestoreAll">Restaurar todas</button>
+            <button id="btnReset">Reset laboratorio</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Estado actual de ONUs</h2>
+          <div id="onuStatusTable" class="small muted">Cargando...</div>
+          <div class="statusbar">
+            <span id="apiStatus">API: comprobando...</span>
+            <button id="btnRefresh" style="margin-left:auto;">Refrescar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: results -->
+      <div class="split">
+        <div class="card">
+          <div class="toprow">
+            <h2 style="margin:0;">Resultado de la última acción</h2>
+            <span id="lastActionMeta" class="meta">Sin acciones aún.</span>
+          </div>
+          <div id="resultBox" class="result-box">Aquí verás la respuesta JSON de la API cuando ejecutes una simulación.</div>
+        </div>
+
+        <div class="card">
+          <div class="toprow">
+            <h2 style="margin:0;">Eventos registrados (simulador)</h2>
+            <div>
+              <span class="meta" id="eventsMeta">Cargando...</span>
+              <a class="link" href="/events?limit=100" target="_blank" rel="noopener">ver JSON</a>
+            </div>
+          </div>
+          <div class="events-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:170px;">Hora (UTC)</th>
+                  <th style="width:140px;">Evento</th>
+                  <th style="width:90px;">Severidad</th>
+                  <th style="width:130px;">Target</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody id="eventsBody">
+                <tr><td colspan="5" class="muted">Cargando eventos...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="sub" style="margin-top:10px;">
+            El monitor del compose también captura estos eventos por UDP (trap/syslog) y los guarda en <code>logs/alerts.log</code>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const resultBox = document.getElementById('resultBox');
+    const lastActionMeta = document.getElementById('lastActionMeta');
+    const eventsBody = document.getElementById('eventsBody');
+    const eventsMeta = document.getElementById('eventsMeta');
+    const onuSelect = document.getElementById('onuSelect');
+    const onuStatusTable = document.getElementById('onuStatusTable');
+    const apiStatus = document.getElementById('apiStatus');
+
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function sevClass(sev) {
+      const s = (sev || '').toLowerCase();
+      if (s === 'critical') return 'sev-critical';
+      if (s === 'major') return 'sev-major';
+      if (s === 'warning' || s === 'minor') return 'sev-warning';
+      return 'sev-clear';
+    }
+
+    function showResult(title, payload, ok = true) {
+      const ts = new Date().toLocaleString();
+      lastActionMeta.textContent = `${title} · ${ts}`;
+      resultBox.textContent = typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2);
+      resultBox.style.borderColor = ok ? '#2f6f4a' : '#7f2d2d';
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+        ...options,
+      });
+      const text = await res.text();
+      let data;
+      try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
+      if (!res.ok) {
+        const err = new Error((data && data.error) || `HTTP ${res.status}`);
+        err.payload = data;
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function getSelectedOnu() {
+      return onuSelect.value;
+    }
+
+    function getReason() {
+      return document.getElementById('reason').value.trim();
+    }
+
+    function getMassReason() {
+      return document.getElementById('massReason').value.trim();
+    }
+
+    async function loadStatus() {
+      try {
+        const status = await api('/status');
+        apiStatus.textContent = `API: OK · OLT ${status.olt_name} (${status.model}) · trunk_up=${status.trunk_up}`;
+        apiStatus.style.color = '#86efac';
+
+        const entries = Object.entries(status.onus || {});
+        const current = onuSelect.value;
+        onuSelect.innerHTML = entries.map(([port, onu]) =>
+          `<option value="${esc(port)}">${esc(port)} — ${esc(onu.description || '')} (${esc(onu.sn || '')})</option>`
+        ).join('');
+        if (current && status.onus[current]) onuSelect.value = current;
+
+        let html = '<table><thead><tr><th>Puerto</th><th>Estado</th><th>RX (dBm)</th><th>SN</th></tr></thead><tbody>';
+        for (const [port, onu] of entries) {
+          const st = (onu.status || '').toLowerCase();
+          const stClass = st === 'online' ? 'st-online' : 'st-offline';
+          html += `<tr>
+            <td>${esc(port)}</td>
+            <td class="onu-status ${stClass}">${esc(onu.status)}</td>
+            <td>${onu.rx_power_dbm === null || onu.rx_power_dbm === undefined ? '<span class="muted">N/A</span>' : esc(onu.rx_power_dbm)}</td>
+            <td class="muted">${esc(onu.sn || '')}</td>
+          </tr>`;
+        }
+        html += '</tbody></table>';
+        onuStatusTable.innerHTML = html;
+      } catch (e) {
+        apiStatus.textContent = `API: error (${e.message})`;
+        apiStatus.style.color = '#fca5a5';
+        onuStatusTable.innerHTML = '<span class="muted">No se pudo cargar el estado.</span>';
+      }
+    }
+
+    async function loadEvents() {
+      try {
+        const data = await api('/events?limit=40');
+        const events = (data.events || []).slice().reverse();
+        eventsMeta.textContent = `${events.length} evento(s) mostrados (total en memoria: ${data.count ?? events.length})`;
+        if (!events.length) {
+          eventsBody.innerHTML = '<tr><td colspan="5" class="muted">Sin eventos registrados todavía.</td></tr>';
+          return;
+        }
+        eventsBody.innerHTML = events.map(ev => `
+          <tr>
+            <td class="muted">${esc(ev.ts_iso || ev.ts || '')}</td>
+            <td><strong>${esc(ev.event || '')}</strong></td>
+            <td><span class="pill ${sevClass(ev.severity)}">${esc(ev.severity || '')}</span></td>
+            <td>${esc(ev.target || '')}</td>
+            <td>${esc(ev.detail || '')}</td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        eventsMeta.textContent = `Error cargando eventos: ${e.message}`;
+      }
+    }
+
+    async function runAction(title, fn) {
+      try {
+        const data = await fn();
+        showResult(title, data, true);
+        await Promise.all([loadStatus(), loadEvents()]);
+      } catch (e) {
+        showResult(title + ' (ERROR)', e.payload || { error: e.message }, false);
+        await loadEvents();
+      }
+    }
+
+    document.getElementById('btnApply').addEventListener('click', () => runAction('Aplicar estado ONU', async () => {
+      const port = getSelectedOnu();
+      const body = { status: document.getElementById('statusSelect').value };
+      const rx = document.getElementById('rxPower').value;
+      const reason = getReason();
+      if (rx !== '') body.rx_power_dbm = Number(rx);
+      if (reason) body.reason = reason;
+      return api(`/onu/${encodeURIComponent(port)}`, { method: 'POST', body: JSON.stringify(body) });
+    }));
+
+    document.getElementById('btnSignal').addEventListener('click', () => runAction('Actualizar señal RX', async () => {
+      const port = getSelectedOnu();
+      const rx = document.getElementById('rxPower').value;
+      if (rx === '') throw new Error('Indica una potencia RX (dBm) para actualizar la señal.');
+      const body = { rx_power_dbm: Number(rx) };
+      const reason = getReason();
+      if (reason) body.reason = reason;
+      return api(`/onu/${encodeURIComponent(port)}`, { method: 'POST', body: JSON.stringify(body) });
+    }));
+
+    document.getElementById('btnLosOne').addEventListener('click', () => runAction('Simular LOS (una ONU)', async () => {
+      const port = getSelectedOnu();
+      const body = { port_id: port };
+      const reason = getReason();
+      if (reason) body.reason = reason;
+      return api('/simulate/los', { method: 'POST', body: JSON.stringify(body) });
+    }));
+
+    document.getElementById('btnRestoreOne').addEventListener('click', () => runAction('Restaurar ONU', async () => {
+      const port = getSelectedOnu();
+      const body = { port_id: port };
+      const reason = getReason();
+      if (reason) body.reason = reason;
+      return api('/simulate/restore', { method: 'POST', body: JSON.stringify(body) });
+    }));
+
+    document.getElementById('btnTrunkDown').addEventListener('click', () => runAction('Bajar troncal', () =>
+      api('/trunk', { method: 'POST', body: JSON.stringify({ up: false }) })
+    ));
+
+    document.getElementById('btnTrunkUp').addEventListener('click', () => runAction('Subir troncal', () =>
+      api('/trunk', { method: 'POST', body: JSON.stringify({ up: true }) })
+    ));
+
+    document.getElementById('btnLosAll').addEventListener('click', () => runAction('LOS masivo', async () => {
+      const body = {};
+      const reason = getMassReason();
+      if (reason) body.reason = reason;
+      return api('/simulate/los', { method: 'POST', body: JSON.stringify(body) });
+    }));
+
+    document.getElementById('btnRestoreAll').addEventListener('click', () => runAction('Restaurar todas', async () => {
+      const body = {};
+      const reason = getMassReason();
+      if (reason) body.reason = reason;
+      return api('/simulate/restore', { method: 'POST', body: JSON.stringify(body) });
+    }));
+
+    document.getElementById('btnReset').addEventListener('click', () => runAction('Reset laboratorio', () =>
+      api('/reset', { method: 'POST', body: '{}' })
+    ));
+
+    document.getElementById('btnRefresh').addEventListener('click', async () => {
+      await Promise.all([loadStatus(), loadEvents()]);
+      showResult('Refresco manual', { ok: true, message: 'Estado y eventos actualizados.' }, true);
+    });
+
+    async function boot() {
+      await Promise.all([loadStatus(), loadEvents()]);
+      setInterval(loadEvents, 3000);
+      setInterval(loadStatus, 5000);
+    }
+    boot();
+  </script>
+</body>
+</html>
